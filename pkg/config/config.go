@@ -91,6 +91,9 @@ type Config struct {
 	SMTP           SMTPConfig
 	VAPID          VAPIDConfig
 	FrontendURL    string
+	// IntegrationAPIKey authenticates the n8n Tokopedia sync
+	// (X-Integration-Key). Empty keeps those endpoints closed.
+	IntegrationAPIKey string
 }
 
 // insecureDefaultSecrets are placeholder values from .env.example that must
@@ -177,7 +180,8 @@ func Load() (*Config, error) {
 			PrivateKey: v.GetString("VAPID_PRIVATE_KEY"),
 			PublicKey:  v.GetString("VAPID_PUBLIC_KEY"),
 		},
-		FrontendURL: v.GetString("FRONTEND_URL"),
+		FrontendURL:       v.GetString("FRONTEND_URL"),
+		IntegrationAPIKey: v.GetString("INTEGRATION_API_KEY"),
 	}
 
 	if err := cfg.guardProductionSecrets(); err != nil {

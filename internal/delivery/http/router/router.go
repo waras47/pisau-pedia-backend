@@ -32,6 +32,8 @@ type Dependencies struct {
 	PostCategoryHandler   *handler.PostCategoryHandler
 	PostHandler           *handler.PostHandler
 	PushHandler           *handler.PushHandler
+	TokopediaStockHandler *handler.TokopediaStockHandler
+	IntegrationKeyAuth    echo.MiddlewareFunc
 }
 
 func Register(e *echo.Echo, deps Dependencies) {
@@ -95,6 +97,10 @@ func Register(e *echo.Echo, deps Dependencies) {
 	v1.POST("/newsletter/subscribe", deps.NewsletterHandler.Subscribe)
 	v1.GET("/shipping/destinations", deps.ShippingHandler.SearchDestinations)
 	v1.POST("/shipping/cost", deps.ShippingHandler.CalculateCost)
+
+	integrations := v1.Group("/integrations", deps.IntegrationKeyAuth)
+	integrations.POST("/tokopedia/stock-events", deps.TokopediaStockHandler.Apply)
+	integrations.GET("/tokopedia/stock-events", deps.TokopediaStockHandler.ListRecent)
 
 	admin := v1.Group("/admin", deps.JWTAuth, appmw.RequireRole("admin"))
 	admin.POST("/products", deps.ProductHandler.Create)
@@ -196,4 +202,5 @@ func Register(e *echo.Echo, deps Dependencies) {
 	admin.DELETE("/site-contents/:id", deps.SiteContentHandler.Delete)
 
 	admin.GET("/search", deps.SearchHandler.Global)
+	admin.GET("/tokopedia/stock-events", deps.TokopediaStockHandler.ListRecent)
 }

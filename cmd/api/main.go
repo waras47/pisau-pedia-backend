@@ -19,9 +19,9 @@ import (
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/database"
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/exchangerate"
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/googleoauth"
-	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/mailer"
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/komercepay"
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/logger"
+	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/mailer"
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/rajaongkir"
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/storage"
 	pkgvalidator "github.com/pisaupediaprojek/pisau-pedia-backend/pkg/validator"
@@ -78,6 +78,7 @@ func main() {
 	postCategoryRepo := mysql.NewPostCategoryRepository(db)
 	postRepo := mysql.NewPostRepository(db)
 	emailVerificationRepo := mysql.NewEmailVerificationRepository(db)
+	tokopediaStockRepo := mysql.NewTokopediaStockRepository(db)
 
 	// Web Push
 	var pusher *webpush.Pusher
@@ -124,6 +125,7 @@ func main() {
 	postCategoryUsecase := usecase.NewPostCategoryUsecase(postCategoryRepo)
 	postUsecase := usecase.NewPostUsecase(postRepo)
 	searchUsecase := usecase.NewSearchUsecase(productRepo, userRepo, orderRepo)
+	tokopediaStockUsecase := usecase.NewTokopediaStockUsecase(tokopediaStockRepo)
 
 	// Handlers
 	authHandler := handler.NewAuthHandler(authUsecase, cfg.FrontendURL)
@@ -146,6 +148,7 @@ func main() {
 	postCategoryHandler := handler.NewPostCategoryHandler(postCategoryUsecase)
 	postHandler := handler.NewPostHandler(postUsecase)
 	searchHandler := handler.NewSearchHandler(searchUsecase)
+	tokopediaStockHandler := handler.NewTokopediaStockHandler(tokopediaStockUsecase)
 
 	jwtAuth := appmw.JWTAuth(cfg.JWT.Secret)
 	optionalJWTAuth := appmw.OptionalJWTAuth(cfg.JWT.Secret)
@@ -184,6 +187,8 @@ func main() {
 		PostCategoryHandler:   postCategoryHandler,
 		PostHandler:           postHandler,
 		PushHandler:           pushHandler,
+		TokopediaStockHandler: tokopediaStockHandler,
+		IntegrationKeyAuth:    appmw.IntegrationKey(cfg.IntegrationAPIKey),
 	})
 
 	go runExpiredOrderSweep(orderUsecase, log)
