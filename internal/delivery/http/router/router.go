@@ -33,6 +33,7 @@ type Dependencies struct {
 	PostHandler           *handler.PostHandler
 	PushHandler           *handler.PushHandler
 	TokopediaStockHandler *handler.TokopediaStockHandler
+	OfflineSaleHandler    *handler.OfflineSaleHandler
 	IntegrationKeyAuth    echo.MiddlewareFunc
 }
 
@@ -203,4 +204,11 @@ func Register(e *echo.Echo, deps Dependencies) {
 
 	admin.GET("/search", deps.SearchHandler.Global)
 	admin.GET("/tokopedia/stock-events", deps.TokopediaStockHandler.ListRecent)
+
+	pos := admin.Group("/pos")
+	pos.GET("/products", deps.OfflineSaleHandler.ListProducts)
+	pos.GET("/sales", deps.OfflineSaleHandler.List)
+	pos.POST("/sales", deps.OfflineSaleHandler.Create)
+	pos.GET("/sales/:id", deps.OfflineSaleHandler.GetByID)
+	pos.POST("/sales/:id/void", deps.OfflineSaleHandler.Void)
 }

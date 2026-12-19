@@ -79,6 +79,7 @@ func main() {
 	postRepo := mysql.NewPostRepository(db)
 	emailVerificationRepo := mysql.NewEmailVerificationRepository(db)
 	tokopediaStockRepo := mysql.NewTokopediaStockRepository(db)
+	offlineSaleRepo := mysql.NewOfflineSaleRepository(db)
 
 	// Web Push
 	var pusher *webpush.Pusher
@@ -126,6 +127,7 @@ func main() {
 	postUsecase := usecase.NewPostUsecase(postRepo)
 	searchUsecase := usecase.NewSearchUsecase(productRepo, userRepo, orderRepo)
 	tokopediaStockUsecase := usecase.NewTokopediaStockUsecase(tokopediaStockRepo)
+	offlineSaleUsecase := usecase.NewOfflineSaleUsecase(offlineSaleRepo)
 
 	// Handlers
 	authHandler := handler.NewAuthHandler(authUsecase, cfg.FrontendURL)
@@ -149,6 +151,7 @@ func main() {
 	postHandler := handler.NewPostHandler(postUsecase)
 	searchHandler := handler.NewSearchHandler(searchUsecase)
 	tokopediaStockHandler := handler.NewTokopediaStockHandler(tokopediaStockUsecase)
+	offlineSaleHandler := handler.NewOfflineSaleHandler(offlineSaleUsecase)
 
 	jwtAuth := appmw.JWTAuth(cfg.JWT.Secret)
 	optionalJWTAuth := appmw.OptionalJWTAuth(cfg.JWT.Secret)
@@ -188,6 +191,7 @@ func main() {
 		PostHandler:           postHandler,
 		PushHandler:           pushHandler,
 		TokopediaStockHandler: tokopediaStockHandler,
+		OfflineSaleHandler:    offlineSaleHandler,
 		IntegrationKeyAuth:    appmw.IntegrationKey(cfg.IntegrationAPIKey),
 	})
 
