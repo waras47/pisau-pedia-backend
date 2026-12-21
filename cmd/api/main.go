@@ -106,7 +106,7 @@ func main() {
 	couponUsecase := usecase.NewCouponUsecase(couponRepo)
 
 	shippingClient := rajaongkir.New(cfg.RajaOngkir.BaseURL, cfg.RajaOngkir.APIKey, cfg.RajaOngkir.OriginID)
-	shippingUsecase := usecase.NewShippingUsecase(shippingClient, productRepo)
+	shippingUsecase := usecase.NewShippingUsecase(shippingClient, productRepo, siteContentRepo)
 
 	komercePayClient := komercepay.New(cfg.KomercePayment.BaseURL, cfg.KomercePayment.APIKey)
 	paymentUsecase := usecase.NewPaymentUsecase(komercePayClient, orderRepo, notificationUsecase, cfg.KomercePayment.CallbackKey)
@@ -119,7 +119,7 @@ func main() {
 	// re-plumbing everything, but nothing calls it while this is the case.
 	dummyGateway := payment.NewDummyGateway(cfg.FrontendURL)
 	var paymentGateway usecase.PaymentGateway = dummyGateway
-	orderUsecase := usecase.NewOrderUsecase(orderRepo, productRepo, paymentGateway, couponUsecase, notificationUsecase, shippingClient, komercePayClient, mailService, log)
+	orderUsecase := usecase.NewOrderUsecase(orderRepo, productRepo, paymentGateway, couponUsecase, notificationUsecase, shippingClient, siteContentRepo, komercePayClient, mailService, log)
 	serviceRequestUsecase := usecase.NewServiceRequestUsecase(serviceRequestRepo, notificationUsecase, mailService)
 	reviewUsecase := usecase.NewReviewUsecase(reviewRepo, productRepo, notificationUsecase)
 	newsletterUsecase := usecase.NewNewsletterUsecase(newsletterRepo)

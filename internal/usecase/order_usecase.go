@@ -18,8 +18,9 @@ import (
 )
 
 var (
-	ErrEmptyOrder        = errors.New("order must have at least one valid item")
-	ErrInsufficientStock = errors.New("insufficient stock")
+	ErrEmptyOrder          = errors.New("order must have at least one valid item")
+	ErrInsufficientStock   = errors.New("insufficient stock")
+	ErrCourierNotAvailable = errors.New("courier is not available")
 )
 
 // paymentDeadline is the fallback payment window used when the payment
@@ -91,13 +92,14 @@ type OrderUsecase struct {
 	couponUsecase       *CouponUsecase
 	notificationUsecase *NotificationUsecase
 	shippingClient      *rajaongkir.Client
+	siteContent         repository.SiteContentRepository
 	paymentClient       *komercepay.Client
 	mailer              *mailer.Mailer
 	log                 zerolog.Logger
 }
 
-func NewOrderUsecase(orderRepo repository.OrderRepository, productRepo repository.ProductRepository, paymentGateway PaymentGateway, couponUsecase *CouponUsecase, notificationUsecase *NotificationUsecase, shippingClient *rajaongkir.Client, paymentClient *komercepay.Client, m *mailer.Mailer, log zerolog.Logger) *OrderUsecase {
-	return &OrderUsecase{orderRepo: orderRepo, productRepo: productRepo, paymentGateway: paymentGateway, couponUsecase: couponUsecase, notificationUsecase: notificationUsecase, shippingClient: shippingClient, paymentClient: paymentClient, mailer: m, log: log}
+func NewOrderUsecase(orderRepo repository.OrderRepository, productRepo repository.ProductRepository, paymentGateway PaymentGateway, couponUsecase *CouponUsecase, notificationUsecase *NotificationUsecase, shippingClient *rajaongkir.Client, siteContent repository.SiteContentRepository, paymentClient *komercepay.Client, m *mailer.Mailer, log zerolog.Logger) *OrderUsecase {
+	return &OrderUsecase{orderRepo: orderRepo, productRepo: productRepo, paymentGateway: paymentGateway, couponUsecase: couponUsecase, notificationUsecase: notificationUsecase, shippingClient: shippingClient, siteContent: siteContent, paymentClient: paymentClient, mailer: m, log: log}
 }
 
 func strPtr(s string) *string { return &s }
@@ -206,6 +208,9 @@ func (u *OrderUsecase) CreateOrder(ctx context.Context, input CreateOrderInput) 
 	} else if input.DestinationID != "" && input.Courier != "" && input.Service != "" && u.shippingClient.Enabled() {
 		if totalWeight < minWeightGrams {
 			totalWeight = minWeightGrams
+		}
+		if !courierEnabled(enabledCouriers(ctx, u.siteContent), input.Courier) {
+			return nil, ErrCourierNotAvailable
 		}
 		options, err := u.shippingClient.CalculateDomesticCost(ctx, u.shippingClient.OriginID(), input.DestinationID, totalWeight, []string{input.Courier})
 		if err != nil {

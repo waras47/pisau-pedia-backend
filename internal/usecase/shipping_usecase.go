@@ -22,10 +22,11 @@ const minWeightGrams = 1000
 type ShippingUsecase struct {
 	client      *rajaongkir.Client
 	productRepo repository.ProductRepository
+	siteContent repository.SiteContentRepository
 }
 
-func NewShippingUsecase(client *rajaongkir.Client, productRepo repository.ProductRepository) *ShippingUsecase {
-	return &ShippingUsecase{client: client, productRepo: productRepo}
+func NewShippingUsecase(client *rajaongkir.Client, productRepo repository.ProductRepository, siteContent repository.SiteContentRepository) *ShippingUsecase {
+	return &ShippingUsecase{client: client, productRepo: productRepo, siteContent: siteContent}
 }
 
 func (u *ShippingUsecase) SearchDestinations(ctx context.Context, search string) ([]rajaongkir.Destination, error) {
@@ -52,7 +53,7 @@ func (u *ShippingUsecase) CalculateOptions(ctx context.Context, destinationID st
 	weight := u.totalWeight(ctx, items)
 
 	// Try domestic first
-	opts, err := u.client.CalculateDomesticCost(ctx, u.client.OriginID(), destinationID, weight, defaultCouriers)
+	opts, err := u.client.CalculateDomesticCost(ctx, u.client.OriginID(), destinationID, weight, enabledCouriers(ctx, u.siteContent))
 	if err == nil && len(opts) > 0 {
 		return opts, nil
 	}

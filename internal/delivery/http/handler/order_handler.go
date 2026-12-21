@@ -71,6 +71,9 @@ func (h *OrderHandler) Create(c echo.Context) error {
 		if errors.Is(err, usecase.ErrInsufficientStock) {
 			return response.Error(c, http.StatusConflict, err.Error(), nil)
 		}
+		if errors.Is(err, usecase.ErrCourierNotAvailable) {
+			return response.Error(c, http.StatusUnprocessableEntity, "kurir tidak tersedia, pilih kurir lain", nil)
+		}
 		return response.Error(c, http.StatusInternalServerError, "failed to create order", nil)
 	}
 	return response.Success(c, http.StatusCreated, "Order created", dto.ToOrderResponse(order))
@@ -95,6 +98,9 @@ func (h *OrderHandler) CreateManual(c echo.Context) error {
 		}
 		if errors.Is(err, usecase.ErrInsufficientStock) {
 			return response.Error(c, http.StatusConflict, err.Error(), nil)
+		}
+		if errors.Is(err, usecase.ErrCourierNotAvailable) {
+			return response.Error(c, http.StatusUnprocessableEntity, "kurir tidak tersedia, pilih kurir lain", nil)
 		}
 		return response.Error(c, http.StatusInternalServerError, "failed to create order", nil)
 	}
