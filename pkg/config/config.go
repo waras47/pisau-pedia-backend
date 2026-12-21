@@ -94,6 +94,11 @@ type Config struct {
 	// IntegrationAPIKey authenticates the n8n Tokopedia sync
 	// (X-Integration-Key). Empty keeps those endpoints closed.
 	IntegrationAPIKey string
+	// OrderNotifyURL/OrderNotifyToken point at the n8n webhook that posts
+	// order events to the Telegram group (header X-Pisaupedia-Token).
+	// Empty URL turns the notifications off.
+	OrderNotifyURL   string
+	OrderNotifyToken string
 }
 
 // insecureDefaultSecrets are placeholder values from .env.example that must
@@ -182,6 +187,8 @@ func Load() (*Config, error) {
 		},
 		FrontendURL:       v.GetString("FRONTEND_URL"),
 		IntegrationAPIKey: v.GetString("INTEGRATION_API_KEY"),
+		OrderNotifyURL:    v.GetString("ORDER_NOTIFY_URL"),
+		OrderNotifyToken:  v.GetString("ORDER_NOTIFY_TOKEN"),
 	}
 
 	if err := cfg.guardProductionSecrets(); err != nil {

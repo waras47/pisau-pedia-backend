@@ -26,12 +26,56 @@ var wib = time.FixedZone("WIB", 7*60*60)
 // page. Each sale deducts website stock; n8n then copies website stock to
 // the marketplaces.
 type OfflineSaleUsecase struct {
-	repo repository.OfflineSaleRepository
-	now  func() time.Time
+	repo   repository.OfflineSaleRepository
+	notify SaleNotifier
+	now    func() time.Time
 }
 
-func NewOfflineSaleUsecase(repo repository.OfflineSaleRepository) *OfflineSaleUsecase {
-	return &OfflineSaleUsecase{repo: repo, now: time.Now}
+// SaleNotifier posts an event to the shop's Telegram group (best effort,
+// asynchronous). *ordernotify.Client satisfies it; nil disables notices.
+type SaleNotifier interface {
+	Send(event string, order any)
+}
+
+func NewOfflineSaleUsecase(repo repository.OfflineSaleRepository, notify SaleNotifier) *OfflineSaleUsecase {
+	return &OfflineSaleUsecase{repo: repo, notify: notify, now: time.Now}
+}
+
+var posPaymentLabels = map[string]string{"cash": "Tunai", "transfer": "Transfer", "qris": "QRIS", "card": "Kartu"}
+
+// notifySale sends a POS event in the payload shape the n8n order webhook
+// reads ("order_id", "items", "total", ...).
+func (u *OfflineSaleUsecase) notifySale(event string, s *entity.OfflineSale) {
+	if u.notify == nil || s == nil {
+		return
+	}
+	items := make([]map[string]any, len(s.Items))
+	for i, it := range s.Items {
+		items[i] = map[string]any{"name": it.ProductName, "qty": it.Quantity, "price": it.UnitPrice}
+	}
+	order := map[string]any{
+		"order_id":       s.SaleNumber,
+		"items":          items,
+		"subtotal":       s.Subtotal,
+		"discount":       s.Discount,
+		"total":          s.Total,
+		"payment_method": posPaymentLabels[s.PaymentMethod],
+		"customer":       map[string]any{"name": deref(s.CustomerName), "phone": deref(s.CustomerPhone)},
+	}
+	if s.Note != nil {
+		order["notes"] = *s.Note
+	}
+	if s.VoidReason != nil {
+		order["status_message"] = "Alasan batal: " + *s.VoidReason
+	}
+	u.notify.Send(event, order)
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 type OfflineSaleItemInput struct {
@@ -143,11 +187,16 @@ func (u *OfflineSaleUsecase) Create(ctx context.Context, in CreateOfflineSaleInp
 	if err != nil {
 		return nil, err
 	}
+	u.notifySale("pos_sale", sale)
 	return sale, nil
 }
 
 func (u *OfflineSaleUsecase) Void(ctx context.Context, id, reason string) (*entity.OfflineSale, error) {
-	return u.repo.Void(ctx, id, strings.TrimSpace(reason))
+	sale, err := u.repo.Void(ctx, id, strings.TrimSpace(reason))
+	if err == nil {
+		u.notifySale("pos_void", sale)
+	}
+	return sale, err
 }
 
 func (u *OfflineSaleUsecase) GetByID(ctx context.Context, id string) (*entity.OfflineSale, error) {

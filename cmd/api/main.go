@@ -22,6 +22,7 @@ import (
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/komercepay"
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/logger"
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/mailer"
+	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/ordernotify"
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/rajaongkir"
 	"github.com/pisaupediaprojek/pisau-pedia-backend/pkg/storage"
 	pkgvalidator "github.com/pisaupediaprojek/pisau-pedia-backend/pkg/validator"
@@ -127,7 +128,12 @@ func main() {
 	postUsecase := usecase.NewPostUsecase(postRepo)
 	searchUsecase := usecase.NewSearchUsecase(productRepo, userRepo, orderRepo)
 	tokopediaStockUsecase := usecase.NewTokopediaStockUsecase(tokopediaStockRepo)
-	offlineSaleUsecase := usecase.NewOfflineSaleUsecase(offlineSaleRepo)
+	// A nil client must stay a nil interface, or the usecase would call Send on it.
+	var saleNotifier usecase.SaleNotifier
+	if c := ordernotify.New(cfg.OrderNotifyURL, cfg.OrderNotifyToken, log); c != nil {
+		saleNotifier = c
+	}
+	offlineSaleUsecase := usecase.NewOfflineSaleUsecase(offlineSaleRepo, saleNotifier)
 
 	// Handlers
 	authHandler := handler.NewAuthHandler(authUsecase, cfg.FrontendURL)
