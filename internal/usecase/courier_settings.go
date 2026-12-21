@@ -58,3 +58,34 @@ func courierEnabled(list []string, code string) bool {
 	}
 	return false
 }
+
+// defaultPackagingGrams is added to every parcel (box + wrapping) unless the
+// admin saved another value.
+const defaultPackagingGrams = 250
+
+// maxPackagingGrams guards against a typo inflating every shipping quote.
+const maxPackagingGrams = 5000
+
+// packagingGrams returns the extra weight per parcel for box and wrapping.
+// It lives in the same setting as the courier list (Konten Website → Kurir
+// Pengiriman) and falls back to the default when not saved or invalid.
+func packagingGrams(ctx context.Context, repo repository.SiteContentRepository) int {
+	if repo == nil {
+		return defaultPackagingGrams
+	}
+	row, err := repo.FindByKey(ctx, ShippingCouriersKey)
+	if err != nil || row == nil {
+		return defaultPackagingGrams
+	}
+	var v struct {
+		PackagingGrams *int `json:"packaging_grams"`
+	}
+	if json.Unmarshal([]byte(row.Value), &v) != nil || v.PackagingGrams == nil {
+		return defaultPackagingGrams
+	}
+	g := *v.PackagingGrams
+	if g < 0 || g > maxPackagingGrams {
+		return defaultPackagingGrams
+	}
+	return g
+}

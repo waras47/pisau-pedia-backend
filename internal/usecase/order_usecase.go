@@ -206,6 +206,7 @@ func (u *OrderUsecase) CreateOrder(ctx context.Context, input CreateOrderInput) 
 	if input.IsManual {
 		shippingCost = input.ManualShippingCost
 	} else if input.DestinationID != "" && input.Courier != "" && input.Service != "" && u.shippingClient.Enabled() {
+		totalWeight += packagingGrams(ctx, u.siteContent)
 		if totalWeight < minWeightGrams {
 			totalWeight = minWeightGrams
 		}

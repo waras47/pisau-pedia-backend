@@ -22,7 +22,7 @@ func (f fakeContentRepo) FindByKey(context.Context, string) (*entity.SiteContent
 	return &entity.SiteContent{Value: f.val}, nil
 }
 func (f fakeContentRepo) Upsert(context.Context, *entity.SiteContent) error { return nil }
-func (f fakeContentRepo) Delete(context.Context, string) error             { return nil }
+func (f fakeContentRepo) Delete(context.Context, string) error              { return nil }
 
 func TestEnabledCouriers(t *testing.T) {
 	ctx := context.Background()
@@ -44,5 +44,26 @@ func TestEnabledCouriers(t *testing.T) {
 	}
 	if courierEnabled([]string{"jne"}, "jnt") || !courierEnabled([]string{"jne"}, "jne") {
 		t.Error("courierEnabled salah")
+	}
+}
+
+func TestPackagingGrams(t *testing.T) {
+	ctx := context.Background()
+	cases := []struct {
+		name string
+		repo fakeContentRepo
+		want int
+	}{
+		{"belum disimpan", fakeContentRepo{err: errors.New("x")}, defaultPackagingGrams},
+		{"tanpa field", fakeContentRepo{val: `{"couriers":["jne"]}`}, defaultPackagingGrams},
+		{"diisi admin", fakeContentRepo{val: `{"couriers":["jne"],"packaging_grams":400}`}, 400},
+		{"nol boleh", fakeContentRepo{val: `{"packaging_grams":0}`}, 0},
+		{"negatif -> bawaan", fakeContentRepo{val: `{"packaging_grams":-5}`}, defaultPackagingGrams},
+		{"terlalu besar -> bawaan", fakeContentRepo{val: `{"packaging_grams":99999}`}, defaultPackagingGrams},
+	}
+	for _, c := range cases {
+		if got := packagingGrams(ctx, c.repo); got != c.want {
+			t.Errorf("%s: got %d want %d", c.name, got, c.want)
+		}
 	}
 }

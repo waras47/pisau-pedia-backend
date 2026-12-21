@@ -81,6 +81,7 @@ func (u *ShippingUsecase) totalWeight(ctx context.Context, items []OrderItemInpu
 		}
 		grams += int(product.Weight) * int(i.Quantity)
 	}
+	grams += packagingGrams(ctx, u.siteContent)
 	if grams < minWeightGrams {
 		grams = minWeightGrams
 	}
